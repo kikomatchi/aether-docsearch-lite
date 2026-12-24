@@ -27,6 +27,23 @@ def test_sentence_then_whitespace_boundary() -> None:
     assert next(iter_chunks("First line ends with words", 14, 2)).text == "First line"
 
 
+def test_overlap_moves_forward_to_a_whole_word() -> None:
+    text = "red green blue amber gold"
+    assert list(iter_chunks(text, 15, 7)) == [
+        Chunk("red green blue", 0, 14),
+        Chunk("blue amber gold", 10, 25),
+    ]
+
+
+def test_early_word_boundary_makes_progress_with_large_overlap() -> None:
+    text = "Kopi reimbursement kembali besok."
+    assert list(iter_chunks(text, 16, 15)) == [
+        Chunk("Kopi", 0, 4),
+        Chunk("reimbursement", 5, 18),
+        Chunk("kembali besok.", 19, 33),
+    ]
+
+
 def test_hard_boundary_and_overlap_for_one_long_word() -> None:
     text = "a" * 50
     chunks = list(iter_chunks(text, 20, 5))

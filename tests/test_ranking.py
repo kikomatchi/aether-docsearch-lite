@@ -60,3 +60,21 @@ def test_equal_scores_tie_break_in_chunk_id_order(database: Database, settings: 
     assert first.score == second.score
     assert first.chunk_id < second.chunk_id
     assert first.file_name == "first.txt"
+
+
+@pytest.mark.parametrize(("content", "size", "overlap", "word", "fragment"), [
+    ("Please upload reimbursement receipts before Friday.", 29, 6, "reimbursement", "ement"),
+    ("Silakan lakukan pengajuan cuti sebelum Jumat.", 27, 5, "pengajuan", "juan"),
+    ("Kopi reimbursement kembali besok.", 16, 4, "reimbursement", "reimburseme"),
+])
+def test_chunk_boundaries_do_not_index_fragments_of_words_that_fit(
+    database: Database, settings: Settings, content: str, size: int, overlap: int, word: str, fragment: str,
+) -> None:
+    settings = settings.model_copy(update={"chunk_size": size, "chunk_overlap": overlap})
+    ingest = ingest_files(database, settings, [("sample.txt", BytesIO(content.encode("utf-8")))])
+
+    assert ingest.chunks_indexed > 1
+    assert search(database, settings, fragment, None).results == []
+    result = search(database, settings, word, None)
+    assert result.count > 0
+    assert all(hit.snippet == content[hit.start_offset:hit.end_offset] for hit in result.results)

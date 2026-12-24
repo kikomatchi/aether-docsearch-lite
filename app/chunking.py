@@ -37,8 +37,23 @@ def iter_chunks(text: str, size: int, overlap: int) -> Iterator[Chunk]:
                     end = candidate
                     break
 
+            if end == limit and not (text[limit - 1].isspace() or text[limit].isspace()):
+                # Prefer an earlier word boundary to breaking a word at the size limit.
+                split = limit
+                while split > start and not text[split - 1].isspace():
+                    split -= 1
+                if split > start:
+                    end = split
+
         content = text[start:end].rstrip()
         yield Chunk(content, start, start + len(content))
         if end == len(text):
             break
-        start = end - overlap
+
+        next_start = max(start + 1, end - overlap)
+        if not text[next_start - 1].isspace():
+            # Shorten the overlap if it starts mid-word. Only skip covered characters.
+            boundary = WHITESPACE.search(text, next_start, end + 1)
+            if boundary is not None:
+                next_start = boundary.start()
+        start = next_start
