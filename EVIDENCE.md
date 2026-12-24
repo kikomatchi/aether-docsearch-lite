@@ -1,38 +1,34 @@
 # Verification evidence
 
-Recorded on 24 December 2026 using synthetic test data. Windows ran Python 3.12.13 with SQLite 3.53.1. Docker Engine 29.1.3 and Compose v5.0.0 ran the Linux image with Python 3.12.13, SQLite 3.46.1, and UID 10001.
+Final Docker verification on 24 December 2026 used revision `229d618` and all six fictional demonstration documents under `sample_documents/`. Docker Engine 29.1.3 and Compose v5.0.0 ran the Linux images. The running application reported Python 3.12.13, SQLite 3.46.1, and UID 10001.
 
-## Tests
+## Docker build and tests
 
 ```sh
-python -m pytest -q
+docker compose -p docsearch-lite-final build app test
+docker compose -p docsearch-lite-final run --rm --no-TTY --pull never test
+docker compose -p docsearch-lite-final up --detach --no-build --pull never --wait --wait-timeout 35 app
 ```
+
+Both images built, the complete pytest suite passed with the test service's `network_mode: none`, and Compose reported the application healthy at `127.0.0.1:8000`.
 
 ```text
-........................................................................                                                    [100%]
-72 passed in 1.17s
+docsearch-lite-final-app:latest sha256:777f69966c753fcd71057b019a54e9a72756be54c7cf5aad8922ceb348641668
+docsearch-lite-final-test:latest sha256:cfce86626128a796c5702cb523e8a7ac686eadf8f09d1665b025cf659b32626b
+
+........................................................................ [ 93%]
+.....                                                                    [100%]
+77 passed in 0.90s
 ```
 
-The local command used the project's Python 3.12 virtual environment. The Compose test service used its own image, temporary SQLite databases, and `network_mode: none`.
+## HTTP checks on Docker Compose
+
+The verification script made HTTP requests to the running server with Python's standard-library HTTP client. Equivalent curl commands appear below with the captured responses. The Compose project started with a fresh named volume.
+
+### Health before upload
 
 ```sh
-docker compose -p docsearch-lite-verify build app test
-docker compose -p docsearch-lite-verify run --rm --no-TTY --pull never test
-```
-
-```text
-........................................................................ [100%]
-72 passed in 0.97s
-```
-
-## HTTP requests against the Compose application
-
-The verification project started with a fresh named volume via `docker compose -p docsearch-lite-verify up --no-build --pull never --wait --wait-timeout 35`. The commands below show the curl requests and the captured status and response body.
-
-### Empty index
-
-```sh
-curl http://localhost:8000/health
+curl -i http://localhost:8000/health
 ```
 
 ```text
@@ -40,130 +36,147 @@ HTTP 200
 {"status":"healthy","documents_indexed":0,"chunks_indexed":0}
 ```
 
-### Batch upload
+### Upload the six samples
 
 ```sh
-curl -X POST http://localhost:8000/ingest \
-  -F "files=@tests/fixtures/english.txt" \
-  -F "files=@tests/fixtures/indonesian.txt"
+curl -i -X POST http://localhost:8000/ingest \
+  -F "files=@sample_documents/annual_leave_policy.txt" \
+  -F "files=@sample_documents/kebijakan_cuti_tahunan.txt" \
+  -F "files=@sample_documents/panduan_keamanan_informasi.txt" \
+  -F "files=@sample_documents/prosedur_pengajuan_lembur.txt" \
+  -F "files=@sample_documents/remote_work_guidelines.txt" \
+  -F "files=@sample_documents/travel_reimbursement_policy.txt"
 ```
 
 ```text
 HTTP 201
-{"documents_indexed":2,"chunks_indexed":2,"duplicates_skipped":0,"documents":[{"document_id":"41615246dda84fc2aff54c850a6da0f5","file_name":"english.txt","chunk_count":1},{"document_id":"02e5c3bf8a60441ea81d417520325eda","file_name":"indonesian.txt","chunk_count":1}],"duplicates":[]}
+{"documents_indexed":6,"chunks_indexed":7,"duplicates_skipped":0,"documents":[{"document_id":"b1bd7c97a60c4a2b82bbcc40ee340b92","file_name":"annual_leave_policy.txt","chunk_count":1},{"document_id":"9cbffa0d276f4707b08273108f826e7e","file_name":"kebijakan_cuti_tahunan.txt","chunk_count":1},{"document_id":"5f821303a61f49b88ac56b2583e26cf6","file_name":"panduan_keamanan_informasi.txt","chunk_count":1},{"document_id":"de78c730abc240d4a76d8011f6fcb6da","file_name":"prosedur_pengajuan_lembur.txt","chunk_count":1},{"document_id":"2b2e5e9c249a4c4b9902384124a904b1","file_name":"remote_work_guidelines.txt","chunk_count":1},{"document_id":"b68c618408494be2b730967f39df727c","file_name":"travel_reimbursement_policy.txt","chunk_count":2}],"duplicates":[]}
 ```
 
-### English search
+The upload indexed six documents and seven chunks. Resending the same batch returned HTTP 200 and 6 duplicates, with zero new documents or chunks and the same document IDs.
+
+### Search and ranking
 
 ```sh
-curl "http://localhost:8000/search?q=reimbursement&k=1"
+curl -i "http://localhost:8000/search?q=pengajuan%20lembur&k=5"
 ```
 
 ```text
 HTTP 200
-{"query":"reimbursement","k":1,"count":1,"results":[{"chunk_id":1,"document_id":"41615246dda84fc2aff54c850a6da0f5","file_name":"english.txt","snippet":"Travel reimbursement covers rail tickets for approved team workshops. Submit receipts within ten days of returning.","score":1e-6,"start_offset":0,"end_offset":115}]}
+{"query":"pengajuan lembur","k":5,"count":2,"results":[{"chunk_id":4,"document_id":"de78c730abc240d4a76d8011f6fcb6da","file_name":"prosedur_pengajuan_lembur.txt","snippet":"Prosedur Pengajuan Lembur\n\nPekerjaan lembur dapat diajukan apabila terdapat tugas mendesak yang tidak dapat diselesaikan dalam jam kerja reguler. Karyawan harus mengisi formulir pengajuan lembur pada portal internal sebelum memulai pekerjaan tambahan dan memperoleh persetujuan dari atasan langsung.\n\nFormulir harus memuat alasan lembur, perkiraan durasi, dan pekerjaan yang akan diselesaikan. Setelah pekerjaan selesai, karyawan mencatat durasi aktual agar tim sumber daya manusia dapat memeriksa kesesuaian laporan.\n\nPengajuan lembur berbeda dengan pengajuan cuti tahunan. Apabila karyawan membutuhkan penggantian biaya transportasi terkait pekerjaan lembur, biaya tersebut harus diajukan secara terpisah melalui prosedur reimbursement.","score":4.051538098190819,"start_offset":0,"end_offset":738},{"chunk_id":2,"document_id":"9cbffa0d276f4707b08273108f826e7e","file_name":"kebijakan_cuti_tahunan.txt","snippet":"Kebijakan Cuti Tahunan\n\nKaryawan dapat mengajukan cuti tahunan melalui portal internal paling lambat lima hari kerja sebelum tanggal cuti. Pengajuan cuti harus mencantumkan periode ketidakhadiran dan rencana serah terima tugas. Atasan langsung bertanggung jawab memeriksa jadwal tim sebelum memberikan persetujuan.\n\nKaryawan perlu memastikan pekerjaan yang mendesak telah dialihkan kepada rekan yang ditunjuk. Apabila terjadi keadaan darurat, pemberitahuan dapat dilakukan sesegera mungkin kepada atasan. Tim sumber daya manusia membantu karyawan memeriksa sisa cuti dan status pengajuan melalui portal.","score":1.1476244876451747,"start_offset":0,"end_offset":603}]}
 ```
 
-### Bahasa Indonesia search
+| Query | First result | Results with `k=5` | First score |
+| --- | --- | ---: | ---: |
+| `annual leave request` | `annual_leave_policy.txt` | 3 | 4.106322347199496 |
+| `receipt reimbursement` | `travel_reimbursement_policy.txt` | 4 | 1.466390523025963 |
+| `remote work arrangements` | `remote_work_guidelines.txt` | 2 | 4.588998960446674 |
+| `pengajuan cuti tahunan` | `kebijakan_cuti_tahunan.txt` | 2 | 3.7352459508059326 |
+| `keamanan informasi` | `panduan_keamanan_informasi.txt` | 1 | 3.735097510971383 |
+| `pengajuan lembur` | `prosedur_pengajuan_lembur.txt` | 2 | 4.051538098190819 |
+
+Each query returned the expected first result. With `k=1`, each endpoint response contained the same first hit as with `k=5`. For each query, a read-only SQLite check independently selected matching rows with native `bm25()` and ordered them by ascending native score and chunk ID. All 6 API result lists matched the native row order and negated scores.
+
+### Retrieve original text and check offsets
 
 ```sh
-curl "http://localhost:8000/search?q=pengajuan%20cuti&k=5"
+curl -i http://localhost:8000/documents/de78c730abc240d4a76d8011f6fcb6da
 ```
 
 ```text
 HTTP 200
-{"query":"pengajuan cuti","k":5,"count":1,"results":[{"chunk_id":2,"document_id":"02e5c3bf8a60441ea81d417520325eda","file_name":"indonesian.txt","snippet":"Pengajuan cuti tahunan dilakukan melalui portal internal. Lampirkan rencana serah terima tugas sebelum mengirim pengajuan cuti.","score":2.75e-6,"start_offset":0,"end_offset":127}]}
+{"document_id":"de78c730abc240d4a76d8011f6fcb6da","file_name":"prosedur_pengajuan_lembur.txt","chunk_count":1,"character_count":739,"created_at":"2026-12-24T07:36:58.365020Z","text":"Prosedur Pengajuan Lembur\n\nPekerjaan lembur dapat diajukan apabila terdapat tugas mendesak yang tidak dapat diselesaikan dalam jam kerja reguler. Karyawan harus mengisi formulir pengajuan lembur pada portal internal sebelum memulai pekerjaan tambahan dan memperoleh persetujuan dari atasan langsung.\n\nFormulir harus memuat alasan lembur, perkiraan durasi, dan pekerjaan yang akan diselesaikan. Setelah pekerjaan selesai, karyawan mencatat durasi aktual agar tim sumber daya manusia dapat memeriksa kesesuaian laporan.\n\nPengajuan lembur berbeda dengan pengajuan cuti tahunan. Apabila karyawan membutuhkan penggantian biaya transportasi terkait pekerjaan lembur, biaya tersebut harus diajukan secara terpisah melalui prosedur reimbursement.\n"}
 ```
 
-### Full document retrieval
+All 6 retrieved texts matched the UTF-8 source files exactly. All 14 search snippets matched their source character slices. The read-only SQLite check verified all 7 stored chunk slices, the 800-character maximum, and coverage of every non-whitespace character. For the travel policy, the following selected fields from the two search hits show the nonzero second start offset.
 
 ```sh
-curl http://localhost:8000/documents/02e5c3bf8a60441ea81d417520325eda
+curl -i "http://localhost:8000/search?q=receipt%20reimbursement&k=5"
 ```
 
-```text
-HTTP 200
-{"document_id":"02e5c3bf8a60441ea81d417520325eda","file_name":"indonesian.txt","chunk_count":1,"character_count":128,"created_at":"2026-12-24T05:05:13.385173Z","text":"Pengajuan cuti tahunan dilakukan melalui portal internal. Lampirkan rencana serah terima tugas sebelum mengirim pengajuan cuti.\n"}
+```json
+[
+  {
+    "chunk_id": 6,
+    "document_id": "b68c618408494be2b730967f39df727c",
+    "file_name": "travel_reimbursement_policy.txt",
+    "score": 1.466390523025963,
+    "start_offset": 0,
+    "end_offset": 688
+  },
+  {
+    "chunk_id": 7,
+    "document_id": "b68c618408494be2b730967f39df727c",
+    "file_name": "travel_reimbursement_policy.txt",
+    "score": 0.7405960520296104,
+    "start_offset": 572,
+    "end_offset": 1283
+  }
+]
 ```
 
-The search snippet exactly matched the full text sliced with the returned offsets. The full text retained its trailing newline.
-
-### Populated index
+### Health after upload and invalid inputs
 
 ```sh
-curl http://localhost:8000/health
-```
-
-```text
-HTTP 200
-{"status":"healthy","documents_indexed":2,"chunks_indexed":2}
-```
-
-### Invalid query
-
-```sh
+curl -i http://localhost:8000/health
 curl -i "http://localhost:8000/search?q=%2A%21"
+curl -i http://localhost:8000/documents/unknown-document
 ```
 
 ```text
+HTTP 200
+{"status":"healthy","documents_indexed":6,"chunks_indexed":7}
+
 HTTP 400
 {"error":{"code":"NO_SEARCH_TERMS","message":"Search query must contain a searchable term."}}
+
+HTTP 404
+{"error":{"code":"DOCUMENT_NOT_FOUND","message":"The requested document was not found."}}
 ```
 
-## Persistence
+A query for `zzznomatchqqq` returned HTTP 200 with an empty results array.
+
+## Persistence after container restart
 
 ```sh
-docker compose -p docsearch-lite-verify up --no-build --pull never --force-recreate --wait --wait-timeout 35
+docker compose -p docsearch-lite-final restart app
 ```
 
-Docker assigned a different container ID and reported the replacement healthy. The verification script repeated the Indonesian search and document retrieval against the existing volume and asserted equality of both decoded responses, including the document and chunk IDs, score, offsets, and original text.
+```text
+Container started before restart  2026-12-24T07:35:47.339486531Z
+Container started after restart   2026-12-24T07:36:59.703770933Z
+Named volume                      docsearch-lite-final_docsearch-data
+Health after restart              {"status":"healthy","documents_indexed":6,"chunks_indexed":7}
+Identical search responses        6
+Identical document responses      6
+```
+
+Docker reported the same container and named volume with a new start time. The script waited for the health check and compared the complete decoded responses, including IDs, scores, snippets, offsets, and original text.
 
 ## Offline runtime
 
 ```sh
-docker run -d --name docsearch-lite-offline-verify --network none --pull never docsearch-lite-verify-app
+docker run --detach --rm --name docsearch-lite-final-offline --network none --pull never docsearch-lite-final-app
+docker exec -i docsearch-lite-final-offline python -u -
 ```
 
-A Python script invoked through `docker exec -i docsearch-lite-offline-verify python -u -` called the running Uvicorn server over `127.0.0.1:8000`. The script checked result IDs, health counts, and the snippet offset invariant. Docker inspect confirmed the network mode and health state.
+The script passed the six source texts through standard input, uploaded them to Uvicorn over `127.0.0.1:8000`, and verified the image ID matched the Compose application. Docker reported `network=none` and a healthy container. The script observed only the loopback interface (`lo`). The lines below show the HTTP statuses and selected response fields from the offline run.
 
 ```text
-200 /health {"status": "healthy", "documents_indexed": 0, "chunks_indexed": 0}
-201 /ingest {"documents_indexed": 1, "chunks_indexed": 1, "duplicates_skipped": 0, "documents": [{"document_id": "678e19d4ca5541e28bf743d64b7fe6d3", "file_name": "offline.txt", "chunk_count": 1}], "duplicates": []}
-200 /search?q=pengajuan+cuti&k=1 {"query": "pengajuan cuti", "k": 1, "count": 1, "results": [{"chunk_id": 1, "document_id": "678e19d4ca5541e28bf743d64b7fe6d3", "file_name": "offline.txt", "snippet": "Pengajuan cuti without internet.", "score": 2e-06, "start_offset": 0, "end_offset": 32}]}
-200 /documents/678e19d4ca5541e28bf743d64b7fe6d3 {"document_id": "678e19d4ca5541e28bf743d64b7fe6d3", "file_name": "offline.txt", "chunk_count": 1, "character_count": 32, "created_at": "2026-12-24T05:05:13.609326Z", "text": "Pengajuan cuti without internet."}
-200 /health {"status": "healthy", "documents_indexed": 1, "chunks_indexed": 1}
-network=none health=healthy
+200 GET /health {"status":"healthy","documents_indexed":0,"chunks_indexed":0}
+201 POST /ingest {"documents_indexed":6,"chunks_indexed":7,"duplicates_skipped":0}
+200 GET /search?q=pengajuan%20lembur&k=5 {"count":2,"file_name":"prosedur_pengajuan_lembur.txt","score":4.051538098190819,"start_offset":0,"end_offset":738}
+200 GET /documents/b5d6e78d82a14b67a5ba532106380e76 {"file_name":"prosedur_pengajuan_lembur.txt","character_count":739,"chunk_count":1}
+200 GET /health {"status":"healthy","documents_indexed":6,"chunks_indexed":7}
+200 POST /ingest {"duplicates_skipped":6}
+400 GET /search?q=%2A%21 NO_SEARCH_TERMS
+404 GET /documents/unknown-document DOCUMENT_NOT_FOUND
 ```
 
-The GitHub Actions workflow was prepared locally. No hosted workflow run was verified.
+All 6 original documents and 14 returned snippet offsets matched the source files. All 6 query results matched native BM25, and the read-only check verified all 7 stored chunk slices. The ranked top results, scores, and offsets matched the Compose run.
 
-## Follow-up verification after the chunk-boundary fix
+## Previous checks and remaining verification
 
-The local Python 3.12 test suite was rerun after the word-aligned overlap fix and addition of six demonstration documents.
+Before the chunk-boundary fix, synthetic-fixture checks recorded 72 passing tests locally and in Docker, container-replacement persistence, and offline HTTP responses. After the fix, the earlier local run recorded 77 passing tests in 1.17 seconds and checked the six demonstration documents through FastAPI TestClient. The Docker runs above cover the updated revision through the actual HTTP server.
 
-```sh
-python -m pytest -q -p no:cacheprovider
-```
-
-```text
-77 passed in 1.17s
-```
-
-An in-process FastAPI TestClient check used a temporary SQLite database, uploaded all six files from `sample_documents/`, queried the actual FTS5 index, verified full document text and snippet offsets, repeated ingestion, and restarted the application.
-
-```text
-Initial health: {'status': 'healthy', 'documents_indexed': 0, 'chunks_indexed': 0}
-Ingest: 201 6 documents, 7 chunks
-annual leave request -> annual_leave_policy.txt
-receipt reimbursement -> travel_reimbursement_policy.txt
-remote work arrangements -> remote_work_guidelines.txt
-pengajuan cuti tahunan -> kebijakan_cuti_tahunan.txt
-keamanan informasi -> panduan_keamanan_informasi.txt
-pengajuan lembur -> prosedur_pengajuan_lembur.txt
-Repeat ingest: 200 6 duplicates
-Final health: {'status': 'healthy', 'documents_indexed': 6, 'chunks_indexed': 7}
-Restart retrieval: identical results for all six queries
-Sample corpus verified with a temporary database
-```
-
-Each listed result was ranked first for its respective query. All returned snippets matched slices of their original source text. The earlier Docker and no-network results apply to the version before the chunk-boundary fix. The updated revision has not yet been reverified in Docker or against a hosted CI run in this review.
+Hosted GitHub Actions results were outside this verification run. Candidate sample authorship and disclosure status are recorded in [AI_USAGE.md](AI_USAGE.md).

@@ -22,15 +22,15 @@ The API is available on `http://localhost:8000`. For Python setup, configuration
 
 ## Verification
 
-All 77 tests passed locally after the chunk-boundary fix. The prior revision passed 72 tests in Docker, exercised all four HTTP endpoints, retained stored responses after container replacement, and served requests with Docker networking disabled. A follow-up in-process API check verified all six demonstration documents, seven indexed chunks, correct top-ranked results, snippet offsets, duplicates, and persistence. See [EVIDENCE.md](EVIDENCE.md). The updated revision still needs Docker and hosted CI verification.
+Both Docker images built and all 77 tests passed in the isolated test container. The Compose application ingested all six demonstration documents into seven chunks and served all four HTTP endpoints. For six English and Bahasa Indonesia queries, API ordering and scores matched native SQLite BM25. All six retrieved texts and all 14 returned snippet slices matched the source files. A container restart preserved all six search responses and all six document responses on the named volume. The same sample workflow and ranking checks passed in a separate container started with `--network none --pull never`. See [EVIDENCE.md](EVIDENCE.md).
 
 ## Stretch work and limits
 
-SQLite persistence is implemented and verified. A GitHub Actions workflow is included and awaiting its first hosted run. Search relies on shared query and document terms, input is limited to UTF-8 text files, and SQLite serializes writes.
+SQLite persistence is implemented and verified. A GitHub Actions workflow is included. Hosted CI status remains unverified in this review. Search relies on shared query and document terms, input is limited to UTF-8 text files, and SQLite serializes writes.
 
 ## Status
 
-- The API, SQLite persistence, local tests, and demonstration sample checks are complete.
-- Six demonstration samples are included. Sample authorship, a candidate correction, and final disclosure review remain open (see `AI_USAGE.md`).
-- Docker offline checks on the updated revision and hosted CI remain unverified.
+- The Docker build, 77 tests, six-sample API workflow, restart persistence, and offline runtime are verified.
+- Candidate-authored samples, a genuine candidate correction, and final disclosure review remain open. See [AI_USAGE.md](AI_USAGE.md).
+- Hosted CI status remains unverified.
 - Reviewer access and publication require candidate approval.
