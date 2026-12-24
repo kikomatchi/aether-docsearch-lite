@@ -8,8 +8,12 @@ Codex verified the generated implementation by running pytest locally and in Doc
 
 The first Docker ignore rules broadly re-included files under the application and test directories. Listing files in the built images showed cached Python bytecode. Codex added directory-level exclusions before allowlisting source files and test fixtures, then rebuilt and inspected the images. The application and tests were verified on the corrected images. This correction was made by Codex during verification.
 
+## Sample documents
+
+ChatGPT generated the six fictional English and Bahasa Indonesia sample documents in `sample_documents/` for ingestion and retrieval testing. The candidate-authorship requirement remains outstanding unless the recruiter accepts these examples.
+
 ## Candidate review pending
 
 - Record a genuine example of a suggestion you rejected, corrected, or improved. Include the original suggestion, your change, and why you made it.
 - Identify the sections you personally designed, wrote, or changed and describe the verification you performed. No such contribution has been recorded in this session.
-- Review the source, tests, dependency choices, and documented trade-offs. Add your own original sample documents and verify the search results before submission.
+- Review the source, tests, dependency choices, and documented trade-offs. Verify the search results on the sample documents and resolve the candidate-authorship requirement before submission.

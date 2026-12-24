@@ -22,7 +22,7 @@ The API is available on `http://localhost:8000`. For Python setup, configuration
 
 ## Verification
 
-All 72 tests passed locally and in Docker. The HTTP smoke test covered all four endpoints, invalid input, and snippet offsets. Recreating the container preserved stored responses. A separate container started with `--network none --pull never` and served all four endpoints over loopback. Recorded output is in [EVIDENCE.md](EVIDENCE.md).
+All 77 tests passed locally after the chunk-boundary fix. The prior revision passed 72 tests in Docker, exercised all four HTTP endpoints, retained stored responses after container replacement, and served requests with Docker networking disabled. A follow-up in-process API check verified all six demonstration documents, seven indexed chunks, correct top-ranked results, snippet offsets, duplicates, and persistence. See [EVIDENCE.md](EVIDENCE.md). The updated revision still needs Docker and hosted CI verification.
 
 ## Stretch work and limits
 
@@ -30,7 +30,7 @@ SQLite persistence is implemented and verified. A GitHub Actions workflow is inc
 
 ## Status
 
-- The API, SQLite persistence, Docker offline checks, local tests, and evidence are complete.
-- Candidate-authored samples, a genuine candidate correction, and final disclosure review are pending.
-- Retrieval on the final samples and the first hosted CI run are unverified.
+- The API, SQLite persistence, local tests, and demonstration sample checks are complete.
+- Six demonstration samples are included. Sample authorship, a candidate correction, and final disclosure review remain open (see `AI_USAGE.md`).
+- Docker offline checks on the updated revision and hosted CI remain unverified.
 - Reviewer access and publication require candidate approval.

@@ -136,3 +136,34 @@ network=none health=healthy
 ```
 
 The GitHub Actions workflow was prepared locally. No hosted workflow run was verified.
+
+## Follow-up verification after the chunk-boundary fix
+
+The local Python 3.12 test suite was rerun after the word-aligned overlap fix and addition of six demonstration documents.
+
+```sh
+python -m pytest -q -p no:cacheprovider
+```
+
+```text
+77 passed in 1.17s
+```
+
+An in-process FastAPI TestClient check used a temporary SQLite database, uploaded all six files from `sample_documents/`, queried the actual FTS5 index, verified full document text and snippet offsets, repeated ingestion, and restarted the application.
+
+```text
+Initial health: {'status': 'healthy', 'documents_indexed': 0, 'chunks_indexed': 0}
+Ingest: 201 6 documents, 7 chunks
+annual leave request -> annual_leave_policy.txt
+receipt reimbursement -> travel_reimbursement_policy.txt
+remote work arrangements -> remote_work_guidelines.txt
+pengajuan cuti tahunan -> kebijakan_cuti_tahunan.txt
+keamanan informasi -> panduan_keamanan_informasi.txt
+pengajuan lembur -> prosedur_pengajuan_lembur.txt
+Repeat ingest: 200 6 duplicates
+Final health: {'status': 'healthy', 'documents_indexed': 6, 'chunks_indexed': 7}
+Restart retrieval: identical results for all six queries
+Sample corpus verified with a temporary database
+```
+
+Each listed result was ranked first for its respective query. All returned snippets matched slices of their original source text. The earlier Docker and no-network results apply to the version before the chunk-boundary fix. The updated revision has not yet been reverified in Docker or against a hosted CI run in this review.

@@ -108,4 +108,4 @@ Changes to chunk settings or boundary rules apply to new uploads. Existing chunk
 - Contentful FTS5 duplicates chunk text for simpler synchronization and counting. One SQLite writer and per-request query tokenization suit a small collection. Benchmark write contention, index size, and search latency before increasing the workload.
 - Priorities for further work are a labeled bilingual retrieval evaluation and tests for any tokenizer or chunking changes it motivates.
 
-The final original sample collection is pending. See [sample authoring guidance](sample_documents/README.md).
+Six fictional sample documents are included for demonstration and retrieval testing. See [sample documents](sample_documents/README.md) for example search queries.

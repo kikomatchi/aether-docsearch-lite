@@ -1,0 +1,7 @@
+Panduan Keamanan Informasi
+
+Setiap karyawan bertanggung jawab menjaga kerahasiaan dokumen pekerjaan. Dokumen internal harus disimpan pada perangkat dan sistem yang telah disetujui. Pengiriman dokumen kepada pihak luar memerlukan persetujuan dari penanggung jawab informasi.
+
+Ketika bekerja dari rumah, karyawan harus memastikan perangkat terlindungi dengan kata sandi yang kuat dan layar terkunci saat ditinggalkan. Hindari menggunakan jaringan publik untuk mengakses dokumen rahasia apabila tersedia pilihan yang lebih aman.
+
+Jika perangkat hilang atau karyawan menerima pesan yang mencurigakan, segera laporkan insiden kepada tim dukungan teknis. Laporan harus menjelaskan kejadian dan waktu saat masalah ditemukan tanpa menyertakan kata sandi atau informasi rahasia lainnya.

@@ -1,9 +1,16 @@
-# Candidate-authored sample documents
+# Sample documents
 
-**Pending candidate authorship.** Add at least five original, short UTF-8 `.txt` documents you wrote yourself. Include at least two English documents and two Bahasa Indonesia documents. Use fictional policies and workflows without real personal data or private organization details.
+This directory contains six fictional UTF-8 text documents for demonstration and retrieval testing. They contain no real personal data. Three are in English and three are in Bahasa Indonesia. The travel reimbursement policy exceeds the default 800-character chunk size, and selected topics share vocabulary to exercise BM25 ranking.
 
-Possible topics include leave policy, kebijakan cuti, reimbursement, remote work, information security, and panduan pengajuan lembur. Reuse a few searchable terms across distinct topics to exercise ranking. Make one document longer than 800 characters to demonstrate chunking and offsets with the default settings.
+| File | Example query |
+| --- | --- |
+| `annual_leave_policy.txt` | annual leave request |
+| `travel_reimbursement_policy.txt` | receipt reimbursement |
+| `remote_work_guidelines.txt` | remote work arrangements |
+| `kebijakan_cuti_tahunan.txt` | pengajuan cuti tahunan |
+| `panduan_keamanan_informasi.txt` | keamanan informasi |
+| `prosedur_pengajuan_lembur.txt` | pengajuan lembur |
 
-After adding the files, upload them in batches through `POST /ingest`. Try a few queries in each language and compare snippets to the text returned by `GET /documents/{document_id}`.
+Upload the files through `POST /ingest`. Search for the example queries and compare each snippet with the corresponding character slice of the document returned by `GET /documents/{document_id}`.
 
-The material under `tests/fixtures/` is AI-generated synthetic verification data and is separate from the candidate's submission samples.
+Separate automated-test fixtures are available under `tests/fixtures/`. See [AI_USAGE.md](../AI_USAGE.md) for the development and sample provenance disclosure.
