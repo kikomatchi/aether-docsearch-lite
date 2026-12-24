@@ -10,16 +10,16 @@ Use Docker Engine and Docker Compose v2 or later. Build and start the service fr
 docker compose up --build
 ```
 
-The API listens at `http://localhost:8000`. After the build, start the cached image offline with `docker compose up --no-build --pull never`. The named volume `docsearch-data` retains the SQLite database across container replacement and a normal `docker compose down`. Keep that volume to retain the data.
+Open [Swagger UI](http://localhost:8000/docs) when the service is ready. After the build, start the cached image offline with `docker compose up --no-build --pull never`. The named volume `docsearch-data` retains the SQLite database across container replacement and a normal `docker compose down`.
 
-Build the isolated test image once, then run tests.
+## Browser demo
 
-```sh
-docker compose build test
-docker compose run --rm test
-```
+1. Open [http://localhost:8000/docs](http://localhost:8000/docs). Expand `GET /health`, select **Try it out**, then **Execute** to see the current index totals.
+2. Expand `POST /ingest` and select **Try it out**. Choose `sample_documents/annual_leave_policy.txt` in the first file picker. Select **Add string item** and choose `sample_documents/kebijakan_cuti_tahunan.txt` in the second picker. Select **Execute** to upload both files in one request. A fresh database returns HTTP 201 with two documents and two chunks. Repeating the upload returns HTTP 200 and lists the existing IDs under `duplicates`.
+3. Expand `GET /search` and select **Try it out**. Enter `pengajuan cuti tahunan` for `q` and `3` for `k`, then select **Execute**. In the demo corpus, `kebijakan_cuti_tahunan.txt` ranks first. Try `annual leave request` for an English query.
+4. Copy the `document_id` from a search hit into `GET /documents/{document_id}`. Select **Execute** to retrieve the original text and verify that `text[start_offset:end_offset]` matches the snippet. Run `GET /health` again to see the updated counts.
 
-The test container has no network interface beyond loopback and uses temporary SQLite databases. The normal Compose startup runs only the API service.
+The [sample guide](sample_documents/README.md) lists all six fictional documents and example queries. See [AI_USAGE.md](AI_USAGE.md) for their provenance.
 
 ## Run locally
 
@@ -35,11 +35,22 @@ python -m pip install -r requirements-dev.txt
 python -m uvicorn app.main:app --no-access-log
 ```
 
-Run the full suite with `python -m pytest -q`. Tests use pytest and FastAPI's TestClient with its supported HTTPX-compatible `httpx2` transport. Check the local SQLite build with the following command.
+Check the local SQLite build with the following command.
 
 ```sh
 python -c "import sqlite3; c=sqlite3.connect(':memory:'); c.execute('CREATE VIRTUAL TABLE probe USING fts5(content)'); print(sqlite3.sqlite_version)"
 ```
+
+## Run the tests
+
+Run `python -m pytest -q` in the Python virtual environment. To run the suite in Docker, build the test image and run the test service.
+
+```sh
+docker compose build test
+docker compose run --rm test
+```
+
+The Docker test service runs with networking disabled and uses temporary SQLite databases. The Swagger UI verification recorded 82 passing tests locally and in Docker, plus a two-file browser demo with zero external page requests. [Verification evidence](EVIDENCE.md#offline-swagger-ui-verification)
 
 ## API
 
@@ -52,22 +63,20 @@ python -c "import sqlite3; c=sqlite3.connect(':memory:'); c.execute('CREATE VIRT
 | `GET /docs` | Offline interactive Swagger UI |
 | `GET /openapi.json` | Local OpenAPI schema |
 
-Open [the interactive API docs](http://localhost:8000/docs) after starting the application. Expand an endpoint, select **Try it out**, fill in the inputs, and select **Execute**. For `POST /ingest`, choose a `.txt` file and use **Add string item** to add each additional file. Run `GET /search` with a query such as `pengajuan cuti`, then copy a returned document ID into `GET /documents/{document_id}`. Use `GET /health` to see the index totals.
+### Command-line demo
 
-FastAPI renders the page from the local OpenAPI schema. The official Swagger UI 5.36.0 bundle, stylesheet, favicon, and upstream license notices are checked into `app/static/swagger-ui/` from the exact `swagger-ui-dist@5.36.0` npm package. The Python app and both Docker images use those files directly. Setup requires no Node.js for the documentation UI, and the browser loads its assets and schema from the application origin with the external validator disabled. For an upgrade, run `npm pack swagger-ui-dist@<version>` during development, replace the vendored files and license notices from that distribution, and repeat the browser and offline checks. [Swagger UI 5.36.0 release](https://github.com/swagger-api/swagger-ui/releases/tag/v5.36.0)
-
-These requests use synthetic test fixtures. On Windows PowerShell, invoke `curl.exe`. Replace `<id>` with the returned document ID.
+These requests use the same two files as the browser demo. In Windows PowerShell, use `curl.exe` and enter the upload command on one line. Replace `<id>` with the returned document ID.
 
 ```sh
 curl http://localhost:8000/health
 curl -X POST http://localhost:8000/ingest \
-  -F "files=@tests/fixtures/english.txt" \
-  -F "files=@tests/fixtures/indonesian.txt"
-curl "http://localhost:8000/search?q=pengajuan%20cuti&k=5"
+  -F "files=@sample_documents/annual_leave_policy.txt" \
+  -F "files=@sample_documents/kebijakan_cuti_tahunan.txt"
+curl "http://localhost:8000/search?q=pengajuan%20cuti%20tahunan&k=3"
 curl "http://localhost:8000/documents/<id>"
 ```
 
-Health reports two documents and two chunks after a fresh import of both fixtures.
+Health reports two documents and two chunks after a fresh import of both samples.
 
 ```json
 {"status":"healthy","documents_indexed":2,"chunks_indexed":2}
@@ -84,7 +93,8 @@ Errors use `{"error":{"code":"NO_SEARCH_TERMS","message":"Search query must cont
 - **Storage.** SQLite provides persistence and transactions in a local file. The `documents` table stores original text and metadata, and `chunks` holds the slices with foreign keys and ordinal positions. Triggers insert, update, or delete matching rows in the contentful `chunks_fts` index in the same transaction. Each operation opens and closes its own connection. Write-ahead logging lets readers work while one writer holds the write lock. Concurrent writers serialize, subject to SQLite's connection timeout.
 - **Retrieval.** FTS5 provides an inverted index and native BM25 ranking using SQLite. Both index and query use `unicode61` for Unicode case handling, token boundaries, and Latin diacritic folding. The service tokenizes bounded queries in temporary FTS5 tables, deduplicates terms, quotes them as literals, and joins them with OR. Parameter binding separates the resulting expression from SQL. English and Indonesian share this pipeline. Keeping stopwords and omitting stemming keeps behavior predictable for both languages and avoids language-specific dependencies.
 - **BM25.** Each matching term contributes to a chunk's relevance. Repeating a term increases its contribution with diminishing returns, rarer terms usually contribute more through inverse document frequency, and length normalization reduces the advantage of long chunks. SQLite returns lower native BM25 values for better matches. The API negates those values, so larger returned scores rank higher, with ascending chunk ID for ties. Scores express relative relevance within the current corpus.
-- **Offline runtime.** Installation and image builds can use the network. The running service needs only Python, installed libraries, the local SQLite file, and the checked-in Swagger UI assets. ReDoc is disabled. The Docker API binds to the host loopback interface. The API is intended for a trusted local environment.
+- **Offline runtime.** Installation and image builds can use the network. The running service uses Python, installed libraries, the local SQLite file, and the checked-in Swagger UI assets. The Docker API binds to the host loopback interface for use in a trusted local environment.
+- **Swagger UI assets.** FastAPI serves the local schema, JavaScript, CSS, and favicon from the application origin. Both Docker images include the assets and license notices from `swagger-ui-dist@5.36.0` under `app/static/swagger-ui/`. External schema validation and ReDoc are disabled. To update the assets, run `npm pack swagger-ui-dist@<version>` during development, replace the vendored files and notices, and repeat the browser and offline checks. [Swagger UI 5.36.0 release](https://github.com/swagger-api/swagger-ui/releases/tag/v5.36.0)
 
 ## Configuration
 
@@ -112,5 +122,3 @@ Changes to chunk settings or boundary rules apply to new uploads. Existing chunk
 - Long whitespace-delimited runs can still produce searchable fragments when split. Shorter overlaps can reduce context, and overlapping chunks from one document can rank together.
 - Contentful FTS5 duplicates chunk text for simpler synchronization and counting. One SQLite writer and per-request query tokenization suit a small collection. Benchmark write contention, index size, and search latency before increasing the workload.
 - Priorities for further work are a labeled bilingual retrieval evaluation and tests for any tokenizer or chunking changes it motivates.
-
-Six fictional sample documents are included for demonstration and retrieval testing. See [sample documents](sample_documents/README.md) for example search queries.
