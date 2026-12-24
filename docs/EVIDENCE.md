@@ -1,6 +1,8 @@
 # Verification evidence
 
-Final Docker verification on 24 December 2026 used revision `229d618` and all six fictional demonstration documents under `sample_documents/`. Docker Engine 29.1.3 and Compose v5.0.0 ran the Linux images. The running application reported Python 3.12.13, SQLite 3.46.1, and UID 10001.
+I collected this evidence from AI-assisted automated verification and my own hands-on demonstrations. I used Codex to execute the automated Docker, HTTP, and browser checks. My manual terminal and Swagger checks are recorded separately below. Commands and results retain their original measured values.
+
+The Docker verification on 24 December 2026 used revision `229d618`, before the Swagger UI change, and all six fictional demonstration documents under `sample_documents/`. Docker Engine 29.1.3 and Compose v5.0.0 ran the Linux images. The running application reported Python 3.12.13, SQLite 3.46.1, and UID 10001.
 
 ## Docker build and tests
 
@@ -179,11 +181,11 @@ All 6 original documents and 14 returned snippet offsets matched the source file
 
 Before the chunk-boundary fix, synthetic-fixture checks recorded 72 passing tests locally and in Docker, container-replacement persistence, and offline HTTP responses. After the fix, the earlier local run recorded 77 passing tests in 1.17 seconds and checked the six demonstration documents through FastAPI TestClient. The Docker runs above cover the updated revision through the actual HTTP server.
 
-Hosted GitHub Actions results were outside this verification run. Candidate sample authorship and disclosure status are recorded in [AI_USAGE.md](AI_USAGE.md).
+Hosted GitHub Actions was checked separately. I have documented my AI usage and the remaining sample-authorship requirement in [AI_USAGE.md](AI_USAGE.md).
 
-## Candidate-led manual demonstration
+## My manual terminal demonstration
 
-On 24 December 2026, the candidate ran the following checks in the local Windows terminal against the running Docker Compose API, with ChatGPT guidance. The sample corpus was already indexed before the demonstration. The results below were recorded from the candidate's console output.
+On 24 December 2026, I ran the following checks from my Windows terminal against the running Docker Compose API, with ChatGPT guidance. The sample corpus was already indexed before my demonstration. I recorded the following results from my terminal.
 
 | Operation | Observed result |
 | --- | --- |
@@ -199,7 +201,7 @@ On 24 December 2026, the candidate ran the following checks in the local Windows
 
 ## Offline Swagger UI verification
 
-Swagger UI 5.36.0 was verified on 24 December 2026. The original 77 tests passed before the change. The five new tests exercise the docs HTML, local JavaScript, CSS, favicon, and the four-operation OpenAPI schema with a multipart file array.
+I used Codex to add and verify Swagger UI 5.36.0 on 24 December 2026. The original 77 tests passed before the change. The five new tests exercise the docs HTML, local JavaScript, CSS, favicon, and the four-operation OpenAPI schema with a multipart file array.
 
 ```sh
 python -m pytest -q
@@ -261,3 +263,20 @@ Compose replaced the application container using the new image and existing name
 ```json
 {"docs_url": "http://localhost:8000/docs", "health": {"status": "healthy", "documents_indexed": 6, "chunks_indexed": 7}, "identical_search_responses": 6, "identical_document_responses": 6}
 ```
+
+## My manual Swagger UI demonstration
+
+I opened `http://localhost:8000/docs` and repeated the browser demo after the Swagger UI change. I confirmed that health, document upload, search, and document retrieval were available through **Try it out**. The following results include the responses I shared during the demonstration and the behavior I confirmed manually.
+
+| Operation | Observed result |
+| --- | --- |
+| Health check and ingestion | Both operations completed successfully through Swagger UI |
+| Search for `pengajuan cuti tahunan` with `k=3` | 2 results; `kebijakan_cuti_tahunan.txt` ranked first at 3.7352459508059326 and `prosedur_pengajuan_lembur.txt` ranked second at 2.956412148416072 |
+| Retrieve `9cbffa0d276f4707b08273108f826e7e` | Original leave-policy text, 604 characters, 1 chunk |
+| Search for `!!!` | HTTP 400; the punctuation-only query was rejected |
+
+I also learned that the Swagger input field accepts the query value itself. Entering `q=!!!` instead of `!!!` introduces the valid token `q`, so that request returns HTTP 200 with no matches. Using only `!!!` produced the expected error response.
+
+## Hosted CI and final local review
+
+The GitHub Actions Tests workflow for the pre-Swagger revision `4a1eb7d` completed successfully (run `51540690756`). In the subsequent ChatGPT-assisted final local review, the complete updated suite returned `82 passed in 1.28s`. A separate temporary-database check indexed six documents and seven chunks, verified all six top-ranked results and their source offsets, and retained the data after restart. Hosted CI for the final revision is still pending until the latest commits are pushed.

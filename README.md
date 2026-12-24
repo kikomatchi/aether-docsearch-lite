@@ -19,7 +19,7 @@ Open [Swagger UI](http://localhost:8000/docs) when the service is ready. After t
 3. Expand `GET /search` and select **Try it out**. Enter `pengajuan cuti tahunan` for `q` and `3` for `k`, then select **Execute**. In the demo corpus, `kebijakan_cuti_tahunan.txt` ranks first. Try `annual leave request` for an English query.
 4. Copy the `document_id` from a search hit into `GET /documents/{document_id}`. Select **Execute** to retrieve the original text and verify that `text[start_offset:end_offset]` matches the snippet. Run `GET /health` again to see the updated counts.
 
-The [sample guide](sample_documents/README.md) lists all six fictional documents and example queries. See [AI_USAGE.md](AI_USAGE.md) for their provenance.
+The [sample guide](sample_documents/README.md) lists all six fictional documents and example queries. See [AI_USAGE.md](docs/AI_USAGE.md) for their provenance.
 
 ## Run locally
 
@@ -50,7 +50,7 @@ docker compose build test
 docker compose run --rm test
 ```
 
-The Docker test service runs with networking disabled and uses temporary SQLite databases. The Swagger UI verification recorded 82 passing tests locally and in Docker, plus a two-file browser demo with zero external page requests. [Verification evidence](EVIDENCE.md#offline-swagger-ui-verification)
+The Docker test service runs with networking disabled and uses temporary SQLite databases. The Swagger UI verification recorded 82 passing tests locally and in Docker, plus a two-file browser demo with zero external page requests. [Verification evidence](docs/EVIDENCE.md#offline-swagger-ui-verification)
 
 ## API
 
@@ -84,7 +84,13 @@ Health reports two documents and two chunks after a fresh import of both samples
 
 New documents produce HTTP 201. When all files already exist, the service returns HTTP 200 with zero new counts and lists the existing IDs under `duplicates`. A mixed batch reports fresh files in `documents` and skipped files in `duplicates`. The first stored filename remains the display name for identical bytes, and changed bytes create a new document even when a filename is reused. Search misses return HTTP 200 with an empty `results` array.
 
-Errors use `{"error":{"code":"NO_SEARCH_TERMS","message":"Search query must contain a searchable term."}}`. Content errors use 400, unknown documents 404, size or file count violations 413, unsupported types 415, missing required parameters or invalid `k` 422, and unavailable storage 503. See [EVIDENCE.md](EVIDENCE.md) for recorded responses from all four endpoints.
+Errors use `{"error":{"code":"NO_SEARCH_TERMS","message":"Search query must contain a searchable term."}}`. Content errors use 400, unknown documents 404, size or file count violations 413, unsupported types 415, missing required parameters or invalid `k` 422, and unavailable storage 503. See [EVIDENCE.md](docs/EVIDENCE.md) for recorded responses from all four endpoints.
+
+## Project documentation
+
+- [AI usage and contribution](docs/AI_USAGE.md)
+- [Verification evidence](docs/EVIDENCE.md)
+- [Pull request description](docs/PR_DESCRIPTION.md)
 
 ## Architecture and decisions
 

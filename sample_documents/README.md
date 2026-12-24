@@ -13,4 +13,4 @@ This directory contains six fictional UTF-8 text documents for demonstration and
 
 Upload the files through `POST /ingest`. Search for the example queries and compare each snippet with the corresponding character slice of the document returned by `GET /documents/{document_id}`.
 
-Separate automated-test fixtures are available under `tests/fixtures/`. See [AI_USAGE.md](../AI_USAGE.md) for the development and sample provenance disclosure.
+Separate automated-test fixtures are available under `tests/fixtures/`. See [AI_USAGE.md](../docs/AI_USAGE.md) for the development and sample provenance disclosure.
