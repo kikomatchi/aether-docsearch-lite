@@ -1,0 +1,4 @@
+* -text
+swagger-ui-bundle.js -diff
+swagger-ui-bundle.js.LICENSE.txt -whitespace
+swagger-ui.css -diff

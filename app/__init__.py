@@ -1,0 +1,1 @@
+"""DocSearch Lite application package."""

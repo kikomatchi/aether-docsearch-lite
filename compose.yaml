@@ -1,0 +1,18 @@
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - docsearch-data:/app/data
+  test:
+    profiles: [test]
+    build:
+      context: .
+      target: test
+    network_mode: none
+
+volumes:
+  docsearch-data:
