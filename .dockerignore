@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!requirements.txt
+!requirements-dev.txt
+!app/
+app/**
+!app/*.py
+!tests/
+tests/**
+!tests/*.py
+!tests/fixtures/
+tests/fixtures/**
+!tests/fixtures/english.txt
+!tests/fixtures/indonesian.txt
