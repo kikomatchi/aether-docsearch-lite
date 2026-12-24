@@ -7,7 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from app.chunking import Chunk
-from app.schemas import IndexedDocument
+from app.schemas import DocumentResponse, HealthResponse, IndexedDocument, SearchResult
 
 SCHEMA = """
 BEGIN;
@@ -116,3 +116,59 @@ class Database:
                     chunk_count=inserted_chunks.rowcount,
                 ))
         return indexed, duplicates
+
+    def get_document(self, document_id: str) -> DocumentResponse | None:
+        with self.connect() as connection:
+            row = connection.execute(
+                """
+                SELECT d.id AS document_id, d.file_name, d.character_count,
+                       d.created_at, d.content AS text,
+                       (SELECT COUNT(*) FROM chunks WHERE document_id = d.id) AS chunk_count
+                FROM documents d WHERE d.id = ?
+                """,
+                (document_id,),
+            ).fetchone()
+        return DocumentResponse.model_validate(dict(row)) if row is not None else None
+
+    def health(self) -> HealthResponse:
+        with self.connect() as connection:
+            connection.execute(
+                "SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ? LIMIT 1",
+                ("healthprobe",),
+            ).fetchone()
+            counts = connection.execute(
+                """
+                SELECT (SELECT COUNT(*) FROM documents) AS documents_indexed,
+                       (SELECT COUNT(*) FROM chunks_fts) AS chunks_indexed
+                """
+            ).fetchone()
+        return HealthResponse.model_validate(dict(counts))
+
+
+def tokenize_query(connection: sqlite3.Connection, query: str) -> list[str]:
+    # Temporary tables provide the same tokenizer as the index, even on an empty database.
+    connection.execute("CREATE VIRTUAL TABLE temp.query_input USING fts5(content, tokenize='unicode61')")
+    connection.execute("CREATE VIRTUAL TABLE temp.query_vocab USING fts5vocab(query_input, 'instance')")
+    connection.execute("INSERT INTO temp.query_input(content) VALUES (?)", (query,))
+    return [
+        row["term"] for row in connection.execute(
+            "SELECT term FROM temp.query_vocab GROUP BY term ORDER BY MIN(offset)"
+        )
+    ]
+
+
+def rank_chunks(connection: sqlite3.Connection, match: str, k: int) -> list[SearchResult]:
+    rows = connection.execute(
+        """
+        SELECT c.id AS chunk_id, c.document_id, d.file_name, c.content AS snippet,
+               -bm25(chunks_fts) AS score, c.start_offset, c.end_offset
+        FROM chunks_fts
+        JOIN chunks c ON c.id = chunks_fts.rowid
+        JOIN documents d ON d.id = c.document_id
+        WHERE chunks_fts MATCH ?
+        ORDER BY score DESC, c.id ASC
+        LIMIT ?
+        """,
+        (match, k),
+    )
+    return [SearchResult.model_validate(dict(row)) for row in rows]
