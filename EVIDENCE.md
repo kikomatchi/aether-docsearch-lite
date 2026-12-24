@@ -180,3 +180,19 @@ All 6 original documents and 14 returned snippet offsets matched the source file
 Before the chunk-boundary fix, synthetic-fixture checks recorded 72 passing tests locally and in Docker, container-replacement persistence, and offline HTTP responses. After the fix, the earlier local run recorded 77 passing tests in 1.17 seconds and checked the six demonstration documents through FastAPI TestClient. The Docker runs above cover the updated revision through the actual HTTP server.
 
 Hosted GitHub Actions results were outside this verification run. Candidate sample authorship and disclosure status are recorded in [AI_USAGE.md](AI_USAGE.md).
+
+## Candidate-led manual demonstration
+
+On 24 December 2026, the candidate ran the following checks in the local Windows terminal against the running Docker Compose API, with ChatGPT guidance. The sample corpus was already indexed before the demonstration. The results below were recorded from the candidate's console output.
+
+| Operation | Observed result |
+| --- | --- |
+| `GET /health` | Healthy, 6 documents, 7 chunks |
+| `GET /search?q=pengajuan%20cuti%20tahunan&k=3` | 2 results; `kebijakan_cuti_tahunan.txt` ranked first (score 3.7352459508059326) |
+| `GET /documents/9cbffa0d276f4707b08273108f826e7e` | Full original leave-policy text, 604 characters, 1 chunk |
+| `GET /search?q=receipt%20reimbursement&k=2` | 2 chunks from the travel policy, offsets [0, 688) and [572, 1283), 116-character overlap |
+| `POST /ingest` with the existing travel policy | HTTP 200, 0 new documents, 0 new chunks, 1 duplicate |
+| `GET /search?q=` | HTTP 400, `EMPTY_QUERY` |
+| `GET /documents/unknown` | HTTP 404, `DOCUMENT_NOT_FOUND` |
+| `GET /search?q=zzznomatchqqq` | HTTP 200, `count: 0`, `results: []` |
+| `docker compose restart app` followed by health and the first search | Healthy, 6 documents, 7 chunks; the repeated search retained both result IDs, scores, snippets and offsets |

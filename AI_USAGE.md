@@ -16,6 +16,10 @@ I decided that this behavior should be corrected before submission and directed 
 
 My contribution to this correction was the decision to prioritize search correctness and the direction of the review, fix, and follow-up verification. The finding, code changes, and automated verification were AI-assisted, and I do not claim to have independently written that code.
 
+## Candidate manual verification
+
+I ran a separate hands-on demonstration from my own terminal using `curl.exe` and Docker Compose, with guidance from ChatGPT. I checked the service health, searched in English and Bahasa Indonesia, retrieved the original leave-policy document, examined the two travel-policy chunks and their offsets, and uploaded an existing file to check duplicate handling. I also tested an empty query, an unknown document ID, and a search with no matches. Finally, I restarted the application container and repeated the health check and Indonesian search. The index still reported six documents and seven chunks, with the same document IDs, relevance scores, and offsets in the repeated search. The observed results are recorded in [EVIDENCE.md](EVIDENCE.md).
+
 ## Additional AI-assisted correction
 
 The first Docker ignore rules broadly re-included files under the application and test directories. Listing files in the built images showed cached Python bytecode. Codex added directory-level exclusions before allowlisting source files and test fixtures, then rebuilt and inspected the images. The application and tests were verified on the corrected images. This correction was made by Codex during verification.

@@ -22,7 +22,7 @@ The API is available on `http://localhost:8000`. For Python setup, configuration
 
 ## Verification
 
-Both Docker images built and all 77 tests passed in the isolated test container. The Compose application ingested all six demonstration documents into seven chunks and served all four HTTP endpoints. For six English and Bahasa Indonesia queries, API ordering and scores matched native SQLite BM25. All six retrieved texts and all 14 returned snippet slices matched the source files. A container restart preserved all six search responses and all six document responses on the named volume. The same sample workflow and ranking checks passed in a separate container started with `--network none --pull never`. See [EVIDENCE.md](EVIDENCE.md).
+Both Docker images built and all 77 tests passed in the isolated test container. The Compose application ingested all six demonstration documents into seven chunks and served all four HTTP endpoints. For six English and Bahasa Indonesia queries, API ordering and scores matched native SQLite BM25. All six retrieved texts and all 14 returned snippet slices matched the source files. A container restart preserved all six search responses and all six document responses on the named volume. The same sample workflow and ranking checks passed in a separate container started with `--network none --pull never`. The candidate subsequently ran the four API operations, error cases, duplicate detection, and a restart from the local terminal. See [EVIDENCE.md](EVIDENCE.md).
 
 ## Stretch work and limits
 
