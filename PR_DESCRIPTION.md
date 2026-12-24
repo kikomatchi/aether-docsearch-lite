@@ -31,6 +31,6 @@ SQLite persistence is implemented and verified. A GitHub Actions workflow is inc
 ## Status
 
 - The Docker build, 77 tests, six-sample API workflow, restart persistence, and offline runtime are verified.
-- Candidate-authored samples, a genuine candidate correction, and final disclosure review remain open. See [AI_USAGE.md](AI_USAGE.md).
+- The candidate's review-driven chunking correction is documented. Sample authorship and final disclosure review remain open. See [AI_USAGE.md](AI_USAGE.md).
 - Hosted CI status remains unverified.
 - Reviewer access and publication require candidate approval.
