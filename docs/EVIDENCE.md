@@ -177,11 +177,11 @@ The script passed the six source texts through standard input, uploaded them to 
 
 All 6 original documents and 14 returned snippet offsets matched the source files. All 6 query results matched native BM25, and the read-only check verified all 7 stored chunk slices. The ranked top results, scores, and offsets matched the Compose run.
 
-## Previous checks and remaining verification
+## Previous checks and verification
 
 Before the chunk-boundary fix, synthetic-fixture checks recorded 72 passing tests locally and in Docker, container-replacement persistence, and offline HTTP responses. After the fix, the earlier local run recorded 77 passing tests in 1.17 seconds and checked the six demonstration documents through FastAPI TestClient. The Docker runs above cover the updated revision through the actual HTTP server.
 
-Hosted GitHub Actions was checked separately. I have documented my AI usage and the remaining sample-authorship requirement in [AI_USAGE.md](AI_USAGE.md).
+Hosted GitHub Actions was checked separately. I have documented my AI usage and the recruiter's acceptance of AI-generated sample documents in [AI_USAGE.md](AI_USAGE.md).
 
 ## My manual terminal demonstration
 
@@ -279,4 +279,4 @@ I also learned that the Swagger input field accepts the query value itself. Ente
 
 ## Hosted CI and final local review
 
-The GitHub Actions Tests workflow for the pre-Swagger revision `4a1eb7d` completed successfully (run `51540690756`). In the subsequent ChatGPT-assisted final local review, the complete updated suite returned `82 passed in 1.28s`. A separate temporary-database check indexed six documents and seven chunks, verified all six top-ranked results and their source offsets, and retained the data after restart. Hosted CI for the final revision is still pending until the latest commits are pushed.
+The GitHub Actions Tests workflow for the pre-Swagger revision `4a1eb7d` completed successfully (run `51540690756`). In the subsequent ChatGPT-assisted final local review, the complete updated suite returned `82 passed in 1.28s`. A separate temporary-database check indexed six documents and seven chunks, verified all six top-ranked results and their source offsets, and retained the data after restart. Hosted CI passed for revision `3dcbab8` on both the [push](https://github.com/kikomatchi/aether-docsearch-lite/actions/runs/51551949999) and [pull request](https://github.com/kikomatchi/aether-docsearch-lite/actions/runs/51552370397) triggers.

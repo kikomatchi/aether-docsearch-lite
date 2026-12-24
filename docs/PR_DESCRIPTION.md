@@ -29,11 +29,11 @@ The automated browser check exercised all four Swagger operations, including a t
 
 ## Stretch work and limits
 
-I completed persistent SQLite storage and added a GitHub Actions test workflow. The pre-Swagger revision (`4a1eb7d`) passed hosted CI; the final documentation and Swagger changes still need a hosted run after push. Search is lexical, supported input is UTF-8 plain text, and SQLite serializes writes. With more time, I would add a labeled bilingual retrieval evaluation.
+I completed persistent SQLite storage and added a GitHub Actions test workflow. Revision `3dcbab8` passed GitHub Actions on both the [push](https://github.com/kikomatchi/aether-docsearch-lite/actions/runs/51551949999) and [pull request](https://github.com/kikomatchi/aether-docsearch-lite/actions/runs/51552370397) triggers. Search is lexical, supported input is UTF-8 plain text, and SQLite serializes writes. With more time, I would add a labeled bilingual retrieval evaluation.
 
 ## Status
 
 - I completed and verified the core API, persistence, 82 tests, and offline Swagger UI.
 - I completed my manual terminal and browser demonstrations; the evidence is in `docs/EVIDENCE.md`.
-- The sample-authorship requirement remains open as disclosed in `docs/AI_USAGE.md`.
-- I will verify hosted CI for the final revision and grant reviewer access before submission.
+- I confirmed with the recruiter that AI-generated sample documents are acceptable for demonstrating the system. Their provenance is disclosed in `docs/AI_USAGE.md`.
+- Hosted CI passed for revision `3dcbab8` on both push and pull request. The repository is accessible for review.

@@ -29,4 +29,4 @@ I repeated the demonstration through Swagger UI, including document upload, sear
 
 ## Sample documents
 
-I used ChatGPT to generate six fictional English and Bahasa Indonesia demonstration documents in `sample_documents/`. The automated-test fixtures were also AI-generated. The requirement for candidate-authored sample documents remains outstanding unless the recruiter accepts these examples.
+I used ChatGPT to generate six fictional English and Bahasa Indonesia demonstration documents in `sample_documents/`. The automated-test fixtures were also AI-generated. I confirmed with the recruiter that AI-generated sample documents are acceptable for this submission, provided they demonstrate that the system works. I retained the samples and used them to verify ingestion, bilingual search, document retrieval, chunk offsets, and persistence.
