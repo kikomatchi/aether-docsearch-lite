@@ -47,6 +47,10 @@ class UploadParser(MultiPartParser):
 @router.post(
     "/ingest",
     status_code=201,
+    description=(
+        "Upload one or more UTF-8 .txt files. Add one item per file in the files array. "
+        "The batch is validated before indexing, and exact byte duplicates reuse their stored IDs."
+    ),
     responses={200: {"model": IngestResponse, "description": "All files were duplicates"}},
     openapi_extra={
         "requestBody": {
@@ -99,16 +103,25 @@ async def ingest(request: Request, response: Response) -> IngestResponse:
     return result
 
 
-@router.get("/search")
+@router.get(
+    "/search",
+    description="Return matching chunks in descending BM25 relevance with source character offsets.",
+)
 def search_chunks(
     request: Request,
-    q: Annotated[str, Query(description="Search text")],
-    k: Annotated[int | None, Query(ge=1, le=50)] = None,
+    q: Annotated[str, Query(description="Match any of the search terms.", examples=["pengajuan cuti"])],
+    k: Annotated[
+        int | None,
+        Query(ge=1, le=50, description="Maximum results. Omit to use the configured default.", examples=[5]),
+    ] = None,
 ) -> SearchResponse:
     return search(request.app.state.database, request.app.state.settings, q, k)
 
 
-@router.get("/documents/{document_id}")
+@router.get(
+    "/documents/{document_id}",
+    description="Retrieve the original text and metadata using a document ID from ingestion or search.",
+)
 def get_document(request: Request, document_id: str) -> DocumentResponse:
     document = request.app.state.database.get_document(document_id)
     if document is None:
@@ -116,6 +129,6 @@ def get_document(request: Request, document_id: str) -> DocumentResponse:
     return document
 
 
-@router.get("/health")
+@router.get("/health", description="Check index availability and see the current document and chunk counts.")
 def health(request: Request) -> HealthResponse:
     return request.app.state.database.health()

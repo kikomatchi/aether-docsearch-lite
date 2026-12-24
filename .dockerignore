@@ -5,6 +5,16 @@
 !app/
 app/**
 !app/*.py
+!app/static/
+app/static/**
+!app/static/swagger-ui/
+app/static/swagger-ui/**
+!app/static/swagger-ui/swagger-ui-bundle.js
+!app/static/swagger-ui/swagger-ui.css
+!app/static/swagger-ui/favicon-32x32.png
+!app/static/swagger-ui/LICENSE
+!app/static/swagger-ui/NOTICE
+!app/static/swagger-ui/swagger-ui-bundle.js.LICENSE.txt
 !tests/
 tests/**
 !tests/*.py

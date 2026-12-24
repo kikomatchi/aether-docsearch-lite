@@ -196,3 +196,68 @@ On 24 December 2026, the candidate ran the following checks in the local Windows
 | `GET /documents/unknown` | HTTP 404, `DOCUMENT_NOT_FOUND` |
 | `GET /search?q=zzznomatchqqq` | HTTP 200, `count: 0`, `results: []` |
 | `docker compose restart app` followed by health and the first search | Healthy, 6 documents, 7 chunks; the repeated search retained both result IDs, scores, snippets and offsets |
+
+## Offline Swagger UI verification
+
+Swagger UI 5.36.0 was verified on 24 December 2026. The original 77 tests passed before the change. The five new tests exercise the docs HTML, local JavaScript, CSS, favicon, and the four-operation OpenAPI schema with a multipart file array.
+
+```sh
+python -m pytest -q
+docker compose -p docsearch-lite-final build app test
+docker compose -p docsearch-lite-final run --rm --no-TTY --pull never test
+```
+
+Local Python output
+
+```text
+..................................................................................                                          [100%]
+82 passed in 1.48s
+```
+
+Docker test output
+
+```text
+........................................................................ [ 87%]
+..........                                                               [100%]
+82 passed in 1.04s
+```
+
+### Browser requests and multipart upload
+
+Playwright 1.66.1 drove Chrome 159.0.8154.113 against local Uvicorn and a separate Docker runtime. Both runs loaded `/docs`, `/openapi.json`, the JavaScript, CSS, and favicon from the application origin with HTTP 200. The browser test monitored page requests, blocked any requests to other hosts, and checked the live response shown for each operation.
+
+| Target | Operations rendered | Upload through Try it out | External page requests | Page errors |
+| --- | ---: | --- | ---: | ---: |
+| local Python | 4 | HTTP 201, 2 files, 2 chunks | 0 | 0 |
+| Docker runtime | 4 | HTTP 201, 2 files, 2 chunks | 0 | 0 |
+
+In both runs, **Add string item** created a second file picker. **Execute** uploaded one English and one Indonesian file in a single POST. Searching for `pengajuan cuti` with `k=1` returned `swagger-indonesian.txt` with score `0.000001938983050847458` and offsets `[0, 57)`. Document retrieval returned the original text, and that slice exactly matched the snippet. Health returned HTTP 200 before and after upload, with the index growing from zero documents and chunks to two of each.
+
+### Isolated Docker runtime
+
+```sh
+docker run --detach --rm --name docsearch-swagger-offline --network none --pull never docsearch-lite-final-app
+```
+
+An HTTP probe through `docker exec` requested each page and asset over loopback and verified its contents. The output below includes the container's confirmed network mode.
+
+```text
+200 /docs 881 bytes
+200 /openapi.json 5852 bytes
+200 /docs-assets/swagger-ui-bundle.js 1806268 bytes
+200 /docs-assets/swagger-ui.css 205828 bytes
+200 /docs-assets/favicon-32x32.png 628 bytes
+200 /docs-assets/LICENSE 11358 bytes
+200 /docs-assets/NOTICE 55 bytes
+200 /docs-assets/swagger-ui-bundle.js.LICENSE.txt 4606 bytes
+interfaces=lo
+network=none
+```
+
+### Compose deployment
+
+Compose replaced the application container using the new image and existing named volume. The deployed docs responded over HTTP, and six search responses and six document responses matched exactly before and after the update.
+
+```json
+{"docs_url": "http://localhost:8000/docs", "health": {"status": "healthy", "documents_indexed": 6, "chunks_indexed": 7}, "identical_search_responses": 6, "identical_document_responses": 6}
+```

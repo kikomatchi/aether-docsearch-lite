@@ -3,10 +3,13 @@ import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from http import HTTPStatus
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
@@ -16,6 +19,19 @@ from app.errors import ServiceError
 from app.routes import router
 
 logger = logging.getLogger(__name__)
+SWAGGER_ASSETS = Path(__file__).resolve().parent / "static" / "swagger-ui"
+SWAGGER_ASSET_URL = "/docs-assets"
+
+
+async def swagger_ui() -> HTMLResponse:
+    return get_swagger_ui_html(
+        openapi_url="/openapi.json",
+        title="DocSearch Lite API docs",
+        swagger_js_url=f"{SWAGGER_ASSET_URL}/swagger-ui-bundle.js",
+        swagger_css_url=f"{SWAGGER_ASSET_URL}/swagger-ui.css",
+        swagger_favicon_url=f"{SWAGGER_ASSET_URL}/favicon-32x32.png",
+        swagger_ui_parameters={"validatorUrl": None},
+    )
 
 
 def error_response(status: int, code: str, message: str) -> JSONResponse:
@@ -70,6 +86,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
     )
     application.include_router(router)
+    application.mount(SWAGGER_ASSET_URL, StaticFiles(directory=SWAGGER_ASSETS), name="docs-assets")
+    application.add_api_route(
+        "/docs", swagger_ui, include_in_schema=False, response_class=HTMLResponse,
+    )
     application.add_exception_handler(ServiceError, handle_service_error)
     application.add_exception_handler(RequestValidationError, handle_validation_error)
     application.add_exception_handler(HTTPException, handle_http_error)

@@ -49,7 +49,12 @@ python -c "import sqlite3; c=sqlite3.connect(':memory:'); c.execute('CREATE VIRT
 | `POST /ingest` | Upload one or more parts named `files` and return counts and document IDs |
 | `GET /search?q=pengajuan%20cuti&k=5` | Up to `k` matching chunks with filenames, full chunk snippets, scores, and offsets |
 | `GET /documents/{document_id}` | Full original text, filename, character and chunk counts, and UTC creation timestamp |
+| `GET /docs` | Offline interactive Swagger UI |
 | `GET /openapi.json` | Local OpenAPI schema |
+
+Open [the interactive API docs](http://localhost:8000/docs) after starting the application. Expand an endpoint, select **Try it out**, fill in the inputs, and select **Execute**. For `POST /ingest`, choose a `.txt` file and use **Add string item** to add each additional file. Run `GET /search` with a query such as `pengajuan cuti`, then copy a returned document ID into `GET /documents/{document_id}`. Use `GET /health` to see the index totals.
+
+FastAPI renders the page from the local OpenAPI schema. The official Swagger UI 5.36.0 bundle, stylesheet, favicon, and upstream license notices are checked into `app/static/swagger-ui/` from the exact `swagger-ui-dist@5.36.0` npm package. The Python app and both Docker images use those files directly. Setup requires no Node.js for the documentation UI, and the browser loads its assets and schema from the application origin with the external validator disabled. For an upgrade, run `npm pack swagger-ui-dist@<version>` during development, replace the vendored files and license notices from that distribution, and repeat the browser and offline checks. [Swagger UI 5.36.0 release](https://github.com/swagger-api/swagger-ui/releases/tag/v5.36.0)
 
 These requests use synthetic test fixtures. On Windows PowerShell, invoke `curl.exe`. Replace `<id>` with the returned document ID.
 
@@ -79,7 +84,7 @@ Errors use `{"error":{"code":"NO_SEARCH_TERMS","message":"Search query must cont
 - **Storage.** SQLite provides persistence and transactions in a local file. The `documents` table stores original text and metadata, and `chunks` holds the slices with foreign keys and ordinal positions. Triggers insert, update, or delete matching rows in the contentful `chunks_fts` index in the same transaction. Each operation opens and closes its own connection. Write-ahead logging lets readers work while one writer holds the write lock. Concurrent writers serialize, subject to SQLite's connection timeout.
 - **Retrieval.** FTS5 provides an inverted index and native BM25 ranking using SQLite. Both index and query use `unicode61` for Unicode case handling, token boundaries, and Latin diacritic folding. The service tokenizes bounded queries in temporary FTS5 tables, deduplicates terms, quotes them as literals, and joins them with OR. Parameter binding separates the resulting expression from SQL. English and Indonesian share this pipeline. Keeping stopwords and omitting stemming keeps behavior predictable for both languages and avoids language-specific dependencies.
 - **BM25.** Each matching term contributes to a chunk's relevance. Repeating a term increases its contribution with diminishing returns, rarer terms usually contribute more through inverse document frequency, and length normalization reduces the advantage of long chunks. SQLite returns lower native BM25 values for better matches. The API negates those values, so larger returned scores rank higher, with ascending chunk ID for ties. Scores express relative relevance within the current corpus.
-- **Offline runtime.** Installation and image builds can use the network. The running service needs only Python, installed libraries, and the local SQLite file. Interactive Swagger UI and ReDoc are disabled, and the schema is served locally. The Docker API binds to the host loopback interface. The API is intended for a trusted local environment.
+- **Offline runtime.** Installation and image builds can use the network. The running service needs only Python, installed libraries, the local SQLite file, and the checked-in Swagger UI assets. ReDoc is disabled. The Docker API binds to the host loopback interface. The API is intended for a trusted local environment.
 
 ## Configuration
 

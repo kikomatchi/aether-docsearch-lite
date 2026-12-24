@@ -24,6 +24,10 @@ I ran a separate hands-on demonstration from my own terminal using `curl.exe` an
 
 The first Docker ignore rules broadly re-included files under the application and test directories. Listing files in the built images showed cached Python bytecode. Codex added directory-level exclusions before allowlisting source files and test fixtures, then rebuilt and inspected the images. The application and tests were verified on the corrected images. This correction was made by Codex during verification.
 
+## Offline Swagger UI
+
+Codex added the FastAPI documentation route and static asset mount, pinned the official Swagger UI 5.36.0 distribution, verified the npm archive integrity, and preserved the license notices. It updated the OpenAPI descriptions, Docker build context, tests, and documentation. Codex ran the complete test suite and used Playwright with Chrome to execute all four browser operations against Python and Docker. It also checked the docs, schema, and static files from inside a Docker container with networking disabled. These were Codex-led verification steps. See [EVIDENCE.md](EVIDENCE.md).
+
 ## Sample documents
 
 ChatGPT generated the six fictional English and Bahasa Indonesia sample documents in `sample_documents/` for ingestion and retrieval testing. The candidate-authorship requirement remains outstanding unless the recruiter accepts these examples.
